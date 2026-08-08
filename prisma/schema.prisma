@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Plan {
+  FREE
+  PRO
+}
+
+enum QuizStatus {
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model User {
+  id          String   @id @default(cuid())
+  clerkUserId String   @unique
+  email       String   @unique
+  plan        Plan     @default(FREE)
+  credits     Int      @default(5)
+  createdAt   DateTime @default(now())
+
+  quizzes Quiz[]
+  uploads UploadedFile[]
+
+  @@index([clerkUserId])
+}
+
+model Quiz {
+  id             String     @id @default(cuid())
+  userId         String
+  uploadedFileId String?    @unique
+  title          String
+  sourceFileName String
+  status         QuizStatus @default(PROCESSING)
+  createdAt      DateTime   @default(now())
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  uploadedFile UploadedFile? @relation(fields: [uploadedFileId], references: [id], onDelete: SetNull)
+  questions    Question[]
+
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model UploadedFile {
+  id          String    @id @default(cuid())
+  userId      String
+  storageProvider String @default("supabase")
+  key         String    @unique
+  url         String
+  name        String
+  contentType String
+  size        Int
+  createdAt   DateTime  @default(now())
+  usedAt      DateTime?
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quiz Quiz?
+
+  @@index([userId])
+  @@index([key])
+}
+
+model Question {
+  id            String   @id @default(cuid())
+  quizId        String
+  position      Int      @default(0)
+  question      String
+  optionA       String
+  optionB       String
+  optionC       String
+  optionD       String
+  correctAnswer Int
+  explanation   String
+  difficulty    String
+  topic         String
+
+  quiz Quiz @relation(fields: [quizId], references: [id], onDelete: Cascade)
+
+  @@index([quizId])
+  @@index([quizId, position])
+}

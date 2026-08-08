@@ -1,0 +1,11 @@
+.env
+.env*.local
+.DS_Store
+.vercel
+.next
+node_modules
+.local-uploads
+dist
+coverage
+*.tsbuildinfo
+prisma/dev.db
