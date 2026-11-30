@@ -44,22 +44,10 @@ export async function createQuizWithQuestions(params: {
     });
 
     if (existingQuiz) {
-      return existingQuiz;
+      return { id: existingQuiz.id, created: false };
     }
 
-    const user = await tx.user.findUnique({
-      where: { id: params.userId },
-      select: { credits: true }
-    });
-
-    if (!user) {
-      throw new AppError("User not found.", 404);
-    }
-
-    if (user.credits <= 0) {
-      throw new AppError("You are out of quiz credits. Upgrade to keep generating.", 402);
-    }
-
+    // Credits are reserved atomically by the caller before any model spend (see services/credits.ts).
     const quiz = await tx.quiz.create({
       data: {
         userId: params.userId,
@@ -89,11 +77,6 @@ export async function createQuizWithQuestions(params: {
       data: { usedAt: new Date() }
     });
 
-    await tx.user.update({
-      where: { id: params.userId },
-      data: { credits: { decrement: 1 } }
-    });
-
-    return quiz;
+    return { id: quiz.id, created: true };
   });
 }

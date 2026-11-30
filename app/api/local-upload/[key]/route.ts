@@ -1,5 +1,7 @@
 import { AppError, toErrorResponse } from "@/lib/errors";
 import { getStorageProvider } from "@/services/storage";
+import { getOwnedUploadedPdf } from "@/services/uploads";
+import { getOrCreateCurrentUser } from "@/services/users";
 
 export const runtime = "nodejs";
 
@@ -17,13 +19,18 @@ export async function GET(
     }
 
     const { key } = await context.params;
+
+    // Only the user who uploaded the file may read it back.
+    const user = await getOrCreateCurrentUser();
+    await getOwnedUploadedPdf({ userId: user.id, key });
+
     const file = await getStorageProvider("local").getPdfBuffer(key);
 
     return new Response(new Uint8Array(file), {
       headers: {
         "Content-Type": "application/pdf",
         "Content-Length": String(file.byteLength),
-        "Cache-Control": "private, max-age=300"
+        "Cache-Control": "private, no-store"
       }
     });
   } catch (error) {

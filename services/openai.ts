@@ -29,7 +29,7 @@ export async function generateQuizFromText(
     throw new AppError("OpenAI is not configured. Add OPENAI_API_KEY.", 500);
   }
 
-  const openai = new OpenAI({ apiKey });
+  const openai = new OpenAI({ apiKey, timeout: 50_000, maxRetries: 1 });
 
   const prompt = `You are an expert exam setter.
 
@@ -68,6 +68,7 @@ ${content}`;
       {
         model: process.env.OPENAI_MODEL ?? "gpt-4.1-mini",
         temperature: 0.3,
+        max_tokens: Number(process.env.OPENAI_MAX_OUTPUT_TOKENS ?? 4000),
         response_format: {
           type: "json_schema",
           json_schema: {
